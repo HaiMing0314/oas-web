@@ -1,18 +1,13 @@
 # oas-web · 阴阳师 OnmyojiAutoScript 轻量中文 Web 控制台
 
-**零依赖、零构建的纯静态中文 Web 控制台**，配合 [**OnmyojiAutoScript (OAS)**](https://github.com/nearaura/OnmyojiAutoScript) 的 FastAPI 后端（`server.py`，默认端口 `22288`）使用。
-
-> **项目定位**
-> OAS 官方 README 中已经提供了对接 OAS 的全平台桌面 GUI：[OASX](https://github.com/runhey/OASX)。
-> 如果你更倾向**不安装独立桌面客户端、不折腾 Flutter / Electron 编译、打开浏览器就能直接用和随时改样式/文案**，**oas-web** 提供了一个更轻量的中文 Web 端选择——只需 4 个纯静态文件（约 **160 KB**），开箱即连！
+**零依赖、零构建的纯静态中文 Web 控制台**，配合 [**OnmyojiAutoScript (OAS)**](https://github.com/nearaura/OnmyojiAutoScript) 的 FastAPI 后端（`server.py`，默认端口 `22288`）使用。只需 4 个纯静态文件（约 **160 KB**），打开浏览器即可直接用。
 
 `阴阳师` · `Onmyoji` · `OnmyojiAutoScript` · `OAS` · `OASX` · `OAS 前端` · `Web 控制台` · `任务串` · `零依赖`
 
 ---
 
-## 为什么提供这个 Web 端选择？
+## 特点
 
-与独立桌面客户端方案互补，**oas-web** 重点面向以下使用偏好：
 1. **极简轻量化**：4 个纯静态文件（约 **160 KB**），改完刷新浏览器即生效，无需 Node.js、npm、Flutter 或 Electron 编译环境；
 2. **启动链路短**：无需填写服务地址或登录注册，启动即可直接连上本机 `22288`；
 3. **跨平台访问**：Windows / macOS / Linux / 局域网手机浏览器打开即用，无需等待各平台预编译 Release；
