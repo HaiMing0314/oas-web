@@ -24,36 +24,35 @@
 
 ---
 
-## 两种运行模式
+## 两种用法（二选一）
 
-| 模式 | 适用场景 | 优点 | 说明 |
+| 方式 | 怎么放 | 怎么启动 | 特点 |
 |---|---|---|---|
-| **模式一：独立启动（推荐）** | 使用官方 `oas.exe`、不想改 OAS 文件、或想连自定义端口/局域网后端 | **零侵入**，OAS 怎么自动更新都**永远不会覆盖**前端；自动探测 `22288` 端口 | 双击 `start_oas_web.bat` 或运行 `python serve.py`（默认打开 `http://127.0.0.1:22289/`） |
-| **模式二：同源挂载** | 希望单端口极简访问（`22288`），或需要使用可选「任务串」后端插件 | 单端口直连，手机局域网访问只需 `http://IP:22288/` | 运行 `python install.py --oas-dir <OAS目录>`（可加 `--with-playlist`） |
+| **方式一：单独放一个文件夹（推荐）** | **不碰 OAS 目录**，单独放任意文件夹 | 双击 **`start_oas_web.bat`** | 默认自动找本机 `22288` 端口上的 OAS；OAS 怎么自动更新都**不会覆盖**前端；浏览器访问 `http://127.0.0.1:22289/` |
+| **方式二：装进 OAS 目录里** | 运行 `install.py` 拷贝到 OAS 目录并挂进 `22288` | 双击 OAS 目录里的 **`start_web.bat`** | 只有一个端口（`http://127.0.0.1:22288/`），手机连局域网更方便；还可以顺便装上可选的「任务串」插件 |
 
-### 模式一：独立启动（推荐，零侵入）
-```bash
-python serve.py
-# 或直接双击 start_oas_web.bat（Windows）
-```
-- **后端已在运行**：自动探测 `http://127.0.0.1:22288` 并直接连上。
-- **后端未运行**：首次弹窗（或终端）让你选择一次 OAS 根目录（含 `server.py`），自动记住路径（保存在本地 `oas_web_local.json`，已 gitignore）并代为拉起 `server.py`。
-- **连接其他端口或局域网机器**：
-  ```bash
-  python serve.py --oas-url http://192.168.1.10:22288 --port 22289
-  ```
+### 方式一：单独放一个文件夹（推荐，最省心）
+1. 先正常启动你的 OAS（官方 `oas.exe` 或 `server.py`，默认监听 `22288`）。
+2. 直接双击本文件夹里的 **`start_oas_web.bat`**。
+   - 检测到 `22288` 在运行 → 自动打开 `http://127.0.0.1:22289/` 直接用。
+   - 没检测到 `22288` → 首次会让你选一次 OAS 根目录（记住路径），自动帮你把 OAS 后端一起拉起来。
+3. *可选*：如果 OAS 不在本机 `22288`（比如改了端口或在另一台电脑），用命令行指定即可：
+   ```bash
+   python serve.py --oas-url http://192.168.1.10:22288 --port 22289
+   ```
 
-### 模式二：同源挂载（单端口 / 可选任务串插件）
-```bash
-# 仅挂载纯前端
-python install.py --oas-dir "E:\path\to\OnmyojiAutoScript"
+### 方式二：装进 OAS 目录里（单端口 / 想用「任务串」插件时选这个）
+1. 运行安装脚本（会自动备份原 `app.py` / `script_process.py`）：
+   ```bash
+   # 只装前端
+   python install.py --oas-dir "E:\path\to\OnmyojiAutoScript"
 
-# 同时安装可选「任务串」后端插件
-python install.py --oas-dir "E:\path\to\OnmyojiAutoScript" --with-playlist
-```
-安装完成后重启 OAS 服务（或双击拷入 OAS 目录的 `start_web.bat`），访问 `http://127.0.0.1:22288/`。
+   # 前端 + 可选「任务串」后端插件
+   python install.py --oas-dir "E:\path\to\OnmyojiAutoScript" --with-playlist
+   ```
+2. 之后直接双击 OAS 目录里的 **`start_web.bat`**，自动打开 `http://127.0.0.1:22288/`。
 
-> **防覆盖提示**：使用模式二且通过官方整合包 `oas.exe` 启动时，建议在 `config/deploy.yaml` 中设置 `AutoUpdate: false`、`KeepLocalChanges: true`，或改用 `start_web.bat` 启动（模式一不受自动更新影响）。
+> **防覆盖提示**：选方式二且平时还用官方 `oas.exe` 启动的话，建议在 `config/deploy.yaml` 里把 `AutoUpdate` 改成 `false`、`KeepLocalChanges` 改成 `true`，否则 `oas.exe` 自动更新时会把前端覆盖掉。方式一完全没这个问题。
 
 ---
 
