@@ -24,6 +24,24 @@ from typing import Optional
 ROOT = Path(__file__).resolve().parent
 WEB_DIR = ROOT / "web" / "console"
 LOCAL_CFG = ROOT / "oas_web_local.json"
+PROFILES_PATH = ROOT / "oas_web_profiles.json"
+MAX_PROFILES_BYTES = 2 * 1024 * 1024
+
+
+def load_profiles() -> dict:
+    if not PROFILES_PATH.exists():
+        return {}
+    try:
+        data = json.loads(PROFILES_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_profiles(data: dict) -> None:
+    tmp = PROFILES_PATH.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, PROFILES_PATH)
 
 
 def load_local_cfg() -> dict:
@@ -118,8 +136,17 @@ class ConsoleHandler(http.server.SimpleHTTPRequestHandler):
                 "api_base": self.api_base.rstrip("/"),
                 "connected": probe_oas(self.api_base, timeout=1.0),
                 "oas_dir": self.oas_dir,
+                "profiles_supported": True,
             }
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if clean == "/__oas_web_profiles":
+            body = json.dumps(load_profiles(), ensure_ascii=False).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -131,6 +158,39 @@ class ConsoleHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return
         return super().do_GET()
+
+    def do_POST(self):
+        clean = self.path.split("?", 1)[0]
+        if clean != "/__oas_web_profiles":
+            self.send_error(404, "Not Found")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = -1
+        if length < 0 or length > MAX_PROFILES_BYTES:
+            self.send_error(413, "Payload Too Large")
+            return
+        try:
+            raw = self.rfile.read(length) if length else b"{}"
+            data = json.loads(raw.decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("profiles payload must be a JSON object")
+            save_profiles(data)
+        except Exception as e:
+            err = json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False).encode("utf-8")
+            self.send_response(400)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(err)))
+            self.end_headers()
+            self.wfile.write(err)
+            return
+        body = json.dumps({"ok": True}, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def main() -> int:

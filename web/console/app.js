@@ -140,6 +140,8 @@
     playlists: [],
     playlistStatus: null,
     playlistSupported: true,
+    profilesStore: {},
+    profilesSupported: false,
     apiBase: '', // 空字符串表示同源挂载模式；独立 serve.py 模式下自动发现 OAS 后端地址
     collapsedNav: new Set(JSON.parse(localStorage.getItem('oas_collapsed_groups') || '[]')),
     expandedCards: new Set(), // 当前任务展开的折叠分组
@@ -181,6 +183,9 @@
       const cfg = await resp.json();
       if (cfg && cfg.standalone && cfg.api_base) {
         state.apiBase = String(cfg.api_base).replace(/\/+$/, '');
+      }
+      if (cfg && cfg.profiles_supported) {
+        state.profilesSupported = true;
       }
     } catch (_) {}
   }
@@ -363,6 +368,14 @@
     plBtn.onclick = () => switchView('playlists');
     nav.appendChild(plBtn);
 
+    const profBtn = document.createElement('button');
+    profBtn.className = `nav-item${state.currentView === 'profiles' ? ' active' : ''}`;
+    const activeProf = getActiveProfile();
+    const profTag = activeProf ? `<span class="count-pill" title="当前方案：${escapeHtml(activeProf.name)}">${escapeHtml(activeProf.name.slice(0, 4))}</span>` : '';
+    profBtn.innerHTML = `<span class="nav-icon">📅</span><span class="nav-label">每日方案</span>${profTag}`;
+    profBtn.onclick = () => switchView('profiles');
+    nav.appendChild(profBtn);
+
     const used = new Set();
     const groups = CURATED_GROUPS.map((g) => ({
       ...g,
@@ -439,6 +452,7 @@
       localStorage.setItem('oas_instance', state.currentInstance);
       connectWS(state.currentInstance);
       loadPlaylists().catch(() => {});
+      loadProfiles().then(() => maybeAutoSwitchProfile()).catch(() => {});
     }
   }
 
@@ -605,10 +619,488 @@
     document.querySelectorAll('.view').forEach((el) => el.classList.remove('active'));
     if (view === 'overview') $('viewOverview').classList.add('active');
     else if (view === 'playlists') { $('viewPlaylists').classList.add('active'); loadPlaylists().catch((e) => toast(e.message, 'err')); }
+    else if (view === 'profiles') { $('viewProfiles').classList.add('active'); renderProfiles(); }
     else if (view === 'task') $('viewTask').classList.add('active');
     else if (view === 'settings') $('viewSettings').classList.add('active');
     $('sidebar').classList.remove('open');
     renderNav();
+  }
+
+  // -------------------- 每日方案（单选互斥 + 按星期自动切换） --------------------
+  const WEEKDAY_LABELS = [
+    { d: 1, short: '一', full: '周一' },
+    { d: 2, short: '二', full: '周二' },
+    { d: 3, short: '三', full: '周三' },
+    { d: 4, short: '四', full: '周四' },
+    { d: 5, short: '五', full: '周五' },
+    { d: 6, short: '六', full: '周六' },
+    { d: 7, short: '日', full: '周日' },
+  ];
+  const PROFILE_SKIP_TASKS = new Set(['Script', 'GlobalGame', 'Restart']);
+  const PROFILE_COMMON_ORDER = [
+    'Orochi', 'Sougenbi', 'FallenSun', 'EternitySea', 'GoryouRealm',
+    'RealmRaid', 'RyouToppa', 'AreaBoss', 'Exploration', 'TrueOrochi',
+    'DemonEncounter', 'EvoZone',
+  ];
+
+  function todayIsoWeekday() {
+    const g = new Date().getDay();
+    return g === 0 ? 7 : g;
+  }
+
+  function todayDateStr() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function formatWeekdays(days) {
+    const arr = Array.isArray(days) ? [...new Set(days.map(Number).filter((x) => x >= 1 && x <= 7))].sort((a, b) => a - b) : [];
+    if (!arr.length) return '仅手动';
+    if (arr.length === 7) return '每天';
+    const map = Object.fromEntries(WEEKDAY_LABELS.map((x) => [x.d, x.short]));
+    return `周${arr.map((x) => map[x]).join('、')}`;
+  }
+
+  function getInstanceProfileBucket(inst = state.currentInstance) {
+    if (!inst) return { autoWeekday: false, activeId: '', lastAutoDate: '', profiles: [] };
+    if (!state.profilesStore[inst] || typeof state.profilesStore[inst] !== 'object') {
+      state.profilesStore[inst] = { autoWeekday: false, activeId: '', lastAutoDate: '', profiles: [] };
+    }
+    const b = state.profilesStore[inst];
+    if (!Array.isArray(b.profiles)) b.profiles = [];
+    if (typeof b.autoWeekday !== 'boolean') b.autoWeekday = false;
+    if (typeof b.activeId !== 'string') b.activeId = '';
+    if (typeof b.lastAutoDate !== 'string') b.lastAutoDate = '';
+    return b;
+  }
+
+  function getActiveProfile(inst = state.currentInstance) {
+    const b = getInstanceProfileBucket(inst);
+    return b.profiles.find((p) => p.id === b.activeId) || null;
+  }
+
+  async function loadProfiles() {
+    if (state.profilesSupported) {
+      try {
+        const res = await fetch('/__oas_web_profiles', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          state.profilesStore = data && typeof data === 'object' ? data : {};
+          renderProfiles();
+          renderNav();
+          return;
+        }
+      } catch (_) {}
+    }
+    try {
+      const raw = localStorage.getItem('oas_web_profiles_v1');
+      state.profilesStore = raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      state.profilesStore = {};
+    }
+    renderProfiles();
+    renderNav();
+  }
+
+  async function persistProfiles() {
+    if (state.profilesSupported) {
+      const res = await fetch('/__oas_web_profiles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state.profilesStore),
+      });
+      if (!res.ok) throw new Error(`保存方案失败: ${res.status}`);
+      return;
+    }
+    localStorage.setItem('oas_web_profiles_v1', JSON.stringify(state.profilesStore));
+  }
+
+  async function snapshotTaskArgs(task) {
+    const data = await api(`/${encodeURIComponent(state.currentInstance)}/${encodeURIComponent(task)}/args`);
+    const snap = {};
+    Object.entries(data || {}).forEach(([groupName, fields]) => {
+      if (!Array.isArray(fields)) return;
+      fields.forEach((f) => {
+        if (!f || !f.name) return;
+        // 跳过易变时间戳，避免切换方案时覆盖原有下次运行时间
+        if (groupName === 'scheduler' && f.name === 'next_run') return;
+        snap[`${groupName}.${f.name}`] = {
+          type: f.type || 'string',
+          value: f.value,
+        };
+      });
+    });
+    return snap;
+  }
+
+  async function applyProfile(profile, { isAuto = false } = {}) {
+    if (!state.currentInstance || !profile) return;
+    const bucket = getInstanceProfileBucket();
+    const tasks = profile.tasks && typeof profile.tasks === 'object' ? profile.tasks : {};
+    let appliedCount = 0;
+    const failed = [];
+
+    for (const [taskName, fieldMap] of Object.entries(tasks)) {
+      if (!fieldMap || typeof fieldMap !== 'object') continue;
+      for (const [key, entry] of Object.entries(fieldMap)) {
+        const dot = key.indexOf('.');
+        if (dot <= 0) continue;
+        const groupName = key.slice(0, dot);
+        const argName = key.slice(dot + 1);
+        if (groupName === 'scheduler' && argName === 'next_run') continue;
+        const types = entry?.type || 'string';
+        const val = entry?.value;
+        const url = `/${encodeURIComponent(state.currentInstance)}/${encodeURIComponent(taskName)}/${encodeURIComponent(groupName)}/${encodeURIComponent(argName)}/value?types=${encodeURIComponent(types)}&value=${encodeURIComponent(String(val ?? ''))}`;
+        try {
+          await api(url, { method: 'PUT' });
+          appliedCount += 1;
+        } catch (e) {
+          failed.push(`${taskName}.${key}`);
+        }
+      }
+    }
+
+    bucket.activeId = profile.id;
+    if (isAuto) bucket.lastAutoDate = todayDateStr();
+    await persistProfiles();
+
+    if (state.currentView === 'task' && state.currentTask && tasks[state.currentTask]) {
+      openTask(state.currentTask).catch(() => {});
+    }
+    renderProfiles();
+    renderNav();
+
+    const prefix = isAuto ? `已按今日（${WEEKDAY_LABELS[todayIsoWeekday() - 1].full}）自动切换至` : '已启用方案';
+    if (failed.length) {
+      toast(`${prefix}「${profile.name}」（同步 ${appliedCount} 项，失败 ${failed.length} 项）`, 'err');
+    } else {
+      toast(`${prefix}「${profile.name}」（已同步 ${appliedCount} 项参数）`);
+    }
+  }
+
+  async function maybeAutoSwitchProfile() {
+    if (!state.currentInstance) return;
+    const bucket = getInstanceProfileBucket();
+    if (!bucket.autoWeekday) return;
+    const todayStr = todayDateStr();
+    if (bucket.lastAutoDate === todayStr) return;
+    const w = todayIsoWeekday();
+    const matched = bucket.profiles.find((p) => Array.isArray(p.weekdays) && p.weekdays.map(Number).includes(w));
+    if (!matched) {
+      bucket.lastAutoDate = todayStr;
+      await persistProfiles().catch(() => {});
+      renderProfiles();
+      return;
+    }
+    await applyProfile(matched, { isAuto: true });
+  }
+
+  function summarizeProfileTask(taskName, fieldMap) {
+    const parts = [];
+    const en = fieldMap?.['scheduler.enable']?.value;
+    if (en !== undefined) parts.push(en ? '定时开' : '定时关');
+    const layer = fieldMap?.['orochi_config.layer']?.value;
+    if (layer) parts.push(String(layer));
+    const userStatus = fieldMap?.['orochi_config.user_status']?.value;
+    if (userStatus) parts.push(t(String(userStatus), String(userStatus)));
+    const preOn = fieldMap?.['general_battle_config.pre_battle_preset_enable']?.value;
+    const presetOn = fieldMap?.['general_battle_config.preset_enable']?.value;
+    if (preOn || presetOn) {
+      const g = fieldMap?.['general_battle_config.preset_group']?.value ?? 1;
+      const tm = fieldMap?.['general_battle_config.preset_team']?.value ?? 1;
+      parts.push(`${preOn ? '战前预设' : '准备预设'}(${g},${tm})`);
+    }
+    const lock = fieldMap?.['general_battle_config.lock_team_enable']?.value;
+    if (lock === true) parts.push('锁阵容');
+    if (!parts.length) parts.push(`${Object.keys(fieldMap || {}).length} 项参数`);
+    return parts.join(' · ');
+  }
+
+  function renderProfiles() {
+    const listEl = $('profileList');
+    const bannerEl = $('profileStatusBanner');
+    const autoSw = $('profileAutoWeekday');
+    if (!listEl || !bannerEl || !autoSw) return;
+
+    const bucket = getInstanceProfileBucket();
+    autoSw.checked = !!bucket.autoWeekday;
+    const todayW = todayIsoWeekday();
+    const todayLabel = WEEKDAY_LABELS[todayW - 1].full;
+    const active = getActiveProfile();
+    const todayMatch = bucket.profiles.find((p) => Array.isArray(p.weekdays) && p.weekdays.map(Number).includes(todayW));
+
+    bannerEl.style.display = 'flex';
+    bannerEl.className = `playlist-live-banner${active ? ' finished-ok' : ''}`;
+    bannerEl.innerHTML = `
+      <div class="playlist-live-info">
+        <div class="playlist-live-title">当前实例：${escapeHtml(state.currentInstance || '未选择')} · 今天是${todayLabel}</div>
+        <div class="playlist-live-meta">当前启用：${active ? `「${escapeHtml(active.name)}」` : '无'}${todayMatch ? `　|　今日绑定方案：「${escapeHtml(todayMatch.name)}」` : '　|　今日未绑定自动方案'}</div>
+      </div>
+      <div class="playlist-live-actions">
+        ${!state.profilesSupported ? '<span class="pill pill-warn">浏览器本地存储</span>' : '<span class="pill pill-green">已存本地文件</span>'}
+      </div>
+    `;
+
+    listEl.innerHTML = '';
+    if (!bucket.profiles.length) {
+      const empty = document.createElement('div');
+      empty.className = 'card';
+      empty.innerHTML = `<div class="profile-summary-body">还没有每日方案。先在左侧把「八岐大蛇」配成你想要的状态（如神罚 + 预设 4,4），再点右上角 <b>＋ 新建方案</b> 勾选「八岐大蛇」保存成快照；之后就能单选切换或绑定周几自动切，无需再建 oas2！</div>`;
+      listEl.appendChild(empty);
+      return;
+    }
+
+    bucket.profiles.forEach((prof) => {
+      const isActive = prof.id === bucket.activeId;
+      const isToday = Array.isArray(prof.weekdays) && prof.weekdays.map(Number).includes(todayW);
+      const card = document.createElement('div');
+      card.className = `card playlist-card profile-card${isActive ? ' active' : ''}`;
+
+      const head = document.createElement('div');
+      head.className = 'playlist-card-head';
+
+      const left = document.createElement('div');
+      left.className = 'playlist-card-title-wrap';
+      left.style.cursor = 'pointer';
+      left.onclick = () => applyProfile(prof).catch((e) => toast(e.message, 'err'));
+
+      const radio = document.createElement('span');
+      radio.className = 'profile-radio';
+      radio.title = isActive ? '当前已启用（点击可重新同步参数）' : '点击启用此方案';
+      left.appendChild(radio);
+
+      const title = document.createElement('span');
+      title.className = 'playlist-card-title';
+      title.textContent = prof.name;
+      left.appendChild(title);
+
+      const wkPill = document.createElement('span');
+      wkPill.className = `pill ${isToday ? 'pill-green' : 'pill-muted'}`;
+      wkPill.textContent = formatWeekdays(prof.weekdays) + (isToday ? ' · 今日' : '');
+      left.appendChild(wkPill);
+
+      if (isActive) {
+        const actPill = document.createElement('span');
+        actPill.className = 'pill pill-blue';
+        actPill.textContent = '已启用';
+        left.appendChild(actPill);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'playlist-card-actions';
+
+      const btnApply = document.createElement('button');
+      btnApply.type = 'button';
+      btnApply.className = `${isActive ? 'btn-subtle' : 'btn-primary'} btn-sm`;
+      btnApply.textContent = isActive ? '重新同步' : '启用此方案';
+      btnApply.onclick = () => applyProfile(prof).catch((e) => toast(e.message, 'err'));
+      actions.appendChild(btnApply);
+
+      const btnSnap = document.createElement('button');
+      btnSnap.type = 'button';
+      btnSnap.className = 'btn-subtle btn-sm';
+      btnSnap.textContent = '从当前更新';
+      btnSnap.title = '用当前实例最新参数覆盖此方案内的任务快照';
+      btnSnap.onclick = async () => {
+        try {
+          const taskNames = Object.keys(prof.tasks || {});
+          if (!taskNames.length) { toast('该方案未包含任务', 'err'); return; }
+          const nextTasks = {};
+          for (const tk of taskNames) nextTasks[tk] = await snapshotTaskArgs(tk);
+          prof.tasks = nextTasks;
+          await persistProfiles();
+          renderProfiles();
+          toast(`已用当前配置更新「${prof.name}」`);
+        } catch (e) { toast(e.message, 'err'); }
+      };
+      actions.appendChild(btnSnap);
+
+      const btnEdit = document.createElement('button');
+      btnEdit.type = 'button';
+      btnEdit.className = 'btn-subtle btn-sm';
+      btnEdit.textContent = '编辑';
+      btnEdit.onclick = () => openProfileModal(prof);
+      actions.appendChild(btnEdit);
+
+      const btnDup = document.createElement('button');
+      btnDup.type = 'button';
+      btnDup.className = 'btn-subtle btn-sm';
+      btnDup.textContent = '复制';
+      btnDup.onclick = async () => {
+        const copy = {
+          id: `prof_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          name: `${prof.name} 副本`,
+          weekdays: [],
+          tasks: JSON.parse(JSON.stringify(prof.tasks || {})),
+        };
+        bucket.profiles.push(copy);
+        try {
+          await persistProfiles();
+          renderProfiles();
+          toast(`已复制为「${copy.name}」`);
+        } catch (e) { toast(e.message, 'err'); }
+      };
+      actions.appendChild(btnDup);
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'btn-subtle btn-sm danger-text';
+      btnDel.textContent = '删除';
+      btnDel.onclick = () => {
+        const p = document.createElement('div');
+        p.textContent = `确认删除方案「${prof.name}」吗？（不会影响当前实例已生效的参数）`;
+        openModal({
+          title: '删除方案',
+          bodyEl: p,
+          confirmText: '删除',
+          onConfirm: async () => {
+            bucket.profiles = bucket.profiles.filter((x) => x.id !== prof.id);
+            if (bucket.activeId === prof.id) bucket.activeId = '';
+            await persistProfiles();
+            renderProfiles();
+            renderNav();
+            toast(`已删除「${prof.name}」`);
+          },
+        });
+      };
+      actions.appendChild(btnDel);
+
+      head.appendChild(left);
+      head.appendChild(actions);
+      card.appendChild(head);
+
+      const body = document.createElement('div');
+      body.className = 'profile-summary-body';
+      const entries = Object.entries(prof.tasks || {});
+      if (!entries.length) {
+        body.textContent = '未包含任务';
+      } else {
+        entries.forEach(([tk, fmap]) => {
+          const line = document.createElement('div');
+          line.className = 'profile-diff-line';
+          line.innerHTML = `<span class="profile-diff-task">${escapeHtml(t(tk, tk))}</span><span>${escapeHtml(summarizeProfileTask(tk, fmap))}</span>`;
+          body.appendChild(line);
+        });
+      }
+      card.appendChild(body);
+      listEl.appendChild(card);
+    });
+  }
+
+  function openProfileModal(existing = null) {
+    const bucket = getInstanceProfileBucket();
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;flex-direction:column;gap:14px;';
+
+    const nameRow = document.createElement('div');
+    nameRow.innerHTML = `<div class="setting-hint" style="margin-bottom:6px">方案名称</div>`;
+    const nameInp = document.createElement('input');
+    nameInp.type = 'text';
+    nameInp.className = 'ctrl-input';
+    nameInp.style.width = '100%';
+    nameInp.placeholder = '例如：周四神罚 / 周二悲鸣 / 周末组队';
+    nameInp.value = existing ? existing.name : '';
+    nameRow.appendChild(nameInp);
+    wrap.appendChild(nameRow);
+
+    const takenMap = {};
+    bucket.profiles.forEach((p) => {
+      if (existing && p.id === existing.id) return;
+      (p.weekdays || []).forEach((d) => { takenMap[Number(d)] = p.name; });
+    });
+    const selectedDays = new Set((existing?.weekdays || []).map(Number));
+    const wkWrap = document.createElement('div');
+    wkWrap.innerHTML = `<div class="setting-hint" style="margin-bottom:6px">绑定星期（可选，多选；虚线表示已绑定给其他方案，保存时会改绑到当前方案）</div>`;
+    const chips = document.createElement('div');
+    chips.className = 'profile-weekdays';
+    WEEKDAY_LABELS.forEach(({ d, short, full }) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `weekday-chip${selectedDays.has(d) ? ' active' : ''}${takenMap[d] ? ' taken' : ''}`;
+      chip.textContent = takenMap[d] ? `${short}·占` : short;
+      chip.title = takenMap[d] ? `${full}（当前绑定：${takenMap[d]}）` : full;
+      chip.onclick = () => {
+        if (selectedDays.has(d)) selectedDays.delete(d);
+        else selectedDays.add(d);
+        chip.classList.toggle('active');
+      };
+      chips.appendChild(chip);
+    });
+    wkWrap.appendChild(chips);
+    wrap.appendChild(wkWrap);
+
+    const taskWrap = document.createElement('div');
+    taskWrap.innerHTML = `<div class="setting-hint" style="margin-bottom:6px">包含的任务（保存时自动抓取这些任务当前的配置；公共设置如桌面版、庭院皮肤不会被纳入）</div>`;
+    const picker = document.createElement('div');
+    picker.className = 'profile-task-picker';
+    const existingTasks = new Set(Object.keys(existing?.tasks || {}));
+    const availableTasks = state.menuTasks.filter((tk) => !PROFILE_SKIP_TASKS.has(tk));
+    const sortedTasks = [
+      ...PROFILE_COMMON_ORDER.filter((tk) => availableTasks.includes(tk)),
+      ...availableTasks.filter((tk) => !PROFILE_COMMON_ORDER.includes(tk)),
+    ];
+    const checkMap = new Map();
+    sortedTasks.forEach((tk) => {
+      const lbl = document.createElement('label');
+      lbl.className = 'profile-task-opt';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = existing ? existingTasks.has(tk) : tk === 'Orochi';
+      checkMap.set(tk, cb);
+      lbl.appendChild(cb);
+      lbl.appendChild(document.createTextNode(t(tk, tk)));
+      picker.appendChild(lbl);
+    });
+    taskWrap.appendChild(picker);
+    wrap.appendChild(taskWrap);
+
+    openModal({
+      title: existing ? `编辑方案「${existing.name}」` : '新建每日方案',
+      bodyEl: wrap,
+      confirmText: '保存',
+      onConfirm: async () => {
+        const name = nameInp.value.trim();
+        if (!name) { toast('请输入方案名称', 'err'); return false; }
+        const picked = [...checkMap.entries()].filter(([, cb]) => cb.checked).map(([tk]) => tk);
+        if (!picked.length) { toast('请至少选择一个任务', 'err'); return false; }
+
+        const days = [...selectedDays].sort((a, b) => a - b);
+        const nextTasks = {};
+        for (const tk of picked) {
+          if (existing && existing.tasks && existing.tasks[tk]) {
+            nextTasks[tk] = existing.tasks[tk];
+          } else {
+            nextTasks[tk] = await snapshotTaskArgs(tk);
+          }
+        }
+
+        // 确保同一个星期只绑定一个方案
+        bucket.profiles.forEach((p) => {
+          if (existing && p.id === existing.id) return;
+          if (Array.isArray(p.weekdays)) {
+            p.weekdays = p.weekdays.filter((d) => !selectedDays.has(Number(d)));
+          }
+        });
+
+        if (existing) {
+          existing.name = name;
+          existing.weekdays = days;
+          existing.tasks = nextTasks;
+        } else {
+          bucket.profiles.push({
+            id: `prof_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            name,
+            weekdays: days,
+            tasks: nextTasks,
+          });
+        }
+        await persistProfiles();
+        renderProfiles();
+        renderNav();
+        toast(existing ? `已保存「${name}」` : `已新建「${name}」`);
+      },
+    });
   }
 
   // -------------------- 任务串（顺序执行队列） --------------------
@@ -1805,6 +2297,27 @@
         $('notifyResult').textContent = res === true ? '发送成功' : `结果：${res}`;
       } catch (e) { $('notifyResult').textContent = `失败：${e.message}`; }
     };
+    const btnNewProfile = $('btnNewProfile');
+    if (btnNewProfile) btnNewProfile.onclick = () => openProfileModal(null);
+    const autoSw = $('profileAutoWeekday');
+    if (autoSw) {
+      autoSw.onchange = async (e) => {
+        const bucket = getInstanceProfileBucket();
+        bucket.autoWeekday = !!e.target.checked;
+        if (bucket.autoWeekday) bucket.lastAutoDate = '';
+        try {
+          await persistProfiles();
+          if (bucket.autoWeekday) await maybeAutoSwitchProfile();
+          else renderProfiles();
+          toast(bucket.autoWeekday ? '已开启按星期自动切换' : '已关闭按星期自动切换');
+        } catch (err) {
+          e.target.checked = !e.target.checked;
+          toast(err.message, 'err');
+        }
+      };
+    }
+    // 跨午夜自动检查一次（每 60 秒）
+    setInterval(() => { maybeAutoSwitchProfile().catch(() => {}); }, 60000);
   }
 
   async function init() {

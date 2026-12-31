@@ -998,8 +998,104 @@ button { font-family: inherit; }
 }
 .playlist-task-link:hover { color: var(--accent); text-decoration: underline; }
 .playlist-task-code {
-  font-size: 11.5px;
   color: var(--ink-muted);
+  font-size: 11.5px;
+}
+
+/* 每日方案（单选互斥 + 按星期自动切换） */
+.profile-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.profile-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+.profile-radio {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.profile-card.active .profile-radio {
+  border-color: var(--accent);
+}
+.profile-card.active .profile-radio::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.profile-weekdays {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.weekday-chip {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line-soft);
+  background: var(--well-bg);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  cursor: pointer;
+  user-select: none;
+}
+.weekday-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.weekday-chip.taken:not(.active) {
+  opacity: 0.58;
+  border-style: dashed;
+}
+.profile-task-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line-soft);
+  background: var(--well-bg);
+}
+.profile-task-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.profile-summary-body {
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+.profile-diff-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.profile-diff-task {
+  color: var(--ink);
+  font-weight: 600;
 }
 .playlist-row-right {
   display: flex;
