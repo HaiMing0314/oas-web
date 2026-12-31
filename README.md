@@ -44,22 +44,24 @@
    ```
 
 ### 方式二：集成到 OAS 中（单端口）
-1. 运行安装脚本（会自动备份原 `app.py`）：
+1. 将 **`web/console/`** 文件夹手动拷贝到你的 OAS 目录下：`module/server/web/console/`。
+2. 将 **`start_web.bat`** 拷贝到你的 OAS 根目录。
+3. 在 OAS 根目录的 `module/server/app.py` 中挂载静态路由（可直接运行下面命令自动完成并备份原 `app.py`，把路径换成你自己的 OAS 目录）：
    ```bash
-   python install.py --oas-dir "E:\path\to\OnmyojiAutoScript"
+   python install.py --oas-dir "<你的 OAS 根目录>"
    ```
-2. 之后直接双击 OAS 目录里的 **`start_web.bat`**，自动打开 `http://127.0.0.1:22288/`。
+4. 之后直接双击 OAS 目录里的 **`start_web.bat`**，自动打开 `http://127.0.0.1:22288/`。
 
 > **防覆盖提示**：选方式二且平时还用官方 `oas.exe` 启动的话，建议在 `config/deploy.yaml` 里把 `AutoUpdate` 改成 `false`、`KeepLocalChanges` 改成 `true`，否则 `oas.exe` 自动更新时会把前端覆盖掉。方式一完全没这个问题。
 
 ### 可选：开启「任务串」后端补丁（方式一、方式二都支持）
-无论你用的是方式一还是方式二，只要想解锁「任务串（顺序执行队列）」，把后端补丁装进 OAS 目录即可：
+无论你用的是方式一还是方式二，只要想解锁「任务串（顺序执行队列）」，把 `optional/playlist/playlist_router.py` 装进你的 OAS 目录即可（把路径换成你自己的 OAS 目录）：
 ```bash
 # 方式一用户：仅安装「任务串」后端补丁（不拷贝前端）
-python install.py --oas-dir "E:\path\to\OnmyojiAutoScript" --playlist-only
+python install.py --oas-dir "<你的 OAS 根目录>" --playlist-only
 
 # 方式二用户：集成前端 + 同时安装「任务串」后端补丁
-python install.py --oas-dir "E:\path\to\OnmyojiAutoScript" --with-playlist
+python install.py --oas-dir "<你的 OAS 根目录>" --with-playlist
 ```
 装完重启 OAS 后端即可使用；不装的话前端会自动降级提示，不影响其他任何功能。手动接入说明见 [optional/playlist/README.md](optional/playlist/README.md)。
 
