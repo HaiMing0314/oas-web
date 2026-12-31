@@ -146,6 +146,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Install oas-web into an OnmyojiAutoScript directory.")
     parser.add_argument("--oas-dir", required=True, help="OnmyojiAutoScript 根目录路径")
     parser.add_argument("--with-playlist", action="store_true", help="同时安装可选的「任务串」后端插件")
+    parser.add_argument("--playlist-only", action="store_true", help="仅安装「任务串」后端插件（配合独立目录模式使用）")
     args = parser.parse_args()
 
     oas_dir = Path(args.oas_dir).resolve()
@@ -154,29 +155,33 @@ def main() -> int:
         print(f"[ERROR] 未找到 {app_py}，请确认 --oas-dir 指向 OnmyojiAutoScript 根目录。")
         return 1
 
-    # 1. 复制纯静态前端
-    dst_web = oas_dir / "module" / "server" / "web" / "console"
-    dst_web.mkdir(parents=True, exist_ok=True)
-    for f in (ROOT / "web" / "console").iterdir():
-        if f.is_file():
-            shutil.copy2(f, dst_web / f.name)
-    print(f"[OK] 已复制静态前端至 {dst_web}")
+    install_playlist = args.with_playlist or args.playlist_only
+
+    # 1. 复制纯静态前端（除非 --playlist-only）
+    if not args.playlist_only:
+        dst_web = oas_dir / "module" / "server" / "web" / "console"
+        dst_web.mkdir(parents=True, exist_ok=True)
+        for f in (ROOT / "web" / "console").iterdir():
+            if f.is_file():
+                shutil.copy2(f, dst_web / f.name)
+        print(f"[OK] 已复制静态前端至 {dst_web}")
 
     # 2. 可选复制「任务串」后端路由
-    if args.with_playlist:
+    if install_playlist:
         dst_pl = oas_dir / "module" / "server" / "playlist_router.py"
         shutil.copy2(ROOT / "optional" / "playlist" / "playlist_router.py", dst_pl)
         print(f"[OK] 已复制 {dst_pl}")
         patch_script_process(oas_dir / "module" / "server" / "script_process.py")
 
     # 3. 挂载路由到 app.py
-    patch_app_py(app_py, with_playlist=args.with_playlist)
+    patch_app_py(app_py, with_playlist=install_playlist)
 
-    # 4. 复制启动脚本（Windows）
-    bat = ROOT / "start_web.bat"
-    if bat.exists():
-        shutil.copy2(bat, oas_dir / "start_web.bat")
-        print(f"[OK] 已复制 start_web.bat 至 {oas_dir}")
+    # 4. 复制启动脚本（Windows，除非 --playlist-only）
+    if not args.playlist_only:
+        bat = ROOT / "start_web.bat"
+        if bat.exists():
+            shutil.copy2(bat, oas_dir / "start_web.bat")
+            print(f"[OK] 已复制 start_web.bat 至 {oas_dir}")
 
     print("\n完成！请启动或重启 OAS 后端服务，然后访问 http://127.0.0.1:22288/")
     print("提示：若使用官方整合包 oas.exe，建议在 config/deploy.yaml 中将 AutoUpdate 设为 false，避免启动时覆盖本地改动。")

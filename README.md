@@ -28,10 +28,12 @@
 
 | 方式 | 怎么放 | 怎么启动 | 特点 |
 |---|---|---|---|
-| **方式一：单独放一个文件夹（推荐）** | **不碰 OAS 目录**，单独放任意文件夹 | 双击 **`start_oas_web.bat`** | 默认自动找本机 `22288` 端口上的 OAS；OAS 怎么自动更新都**不会覆盖**前端；浏览器访问 `http://127.0.0.1:22289/` |
-| **方式二：装进 OAS 目录里** | 运行 `install.py` 拷贝到 OAS 目录并挂进 `22288` | 双击 OAS 目录里的 **`start_web.bat`** | 只有一个端口（`http://127.0.0.1:22288/`），手机连局域网更方便；还可以顺便装上可选的「任务串」插件 |
+| **方式一：独立目录（推荐）** | 单独放任意文件夹，不改 OAS 前端文件 | 双击 **`start_oas_web.bat`** | 默认自动找本机 `22288` 端口上的 OAS；OAS 怎么自动更新都**不会覆盖**前端；访问 `http://127.0.0.1:22289/` |
+| **方式二：集成到 OAS 中** | 运行 `install.py` 拷贝到 OAS 目录并挂进 `22288` | 双击 OAS 目录里的 **`start_web.bat`** | 只占一个端口（`http://127.0.0.1:22288/`），手机连局域网更方便 |
 
-### 方式一：单独放一个文件夹（推荐，最省心）
+> **关于「任务串」**：无论选方式一还是方式二，**「任务串」都是一个独立的可选后端补丁**——只要把 `optional/playlist/` 装进 OAS 目录即可启用（没装也能正常用其余全部功能）。
+
+### 方式一：独立目录（推荐，最省心）
 1. 先正常启动你的 OAS（官方 `oas.exe` 或 `server.py`，默认监听 `22288`）。
 2. 直接双击本文件夹里的 **`start_oas_web.bat`**。
    - 检测到 `22288` 在运行 → 自动打开 `http://127.0.0.1:22289/` 直接用。
@@ -41,18 +43,25 @@
    python serve.py --oas-url http://192.168.1.10:22288 --port 22289
    ```
 
-### 方式二：装进 OAS 目录里（单端口 / 想用「任务串」插件时选这个）
-1. 运行安装脚本（会自动备份原 `app.py` / `script_process.py`）：
+### 方式二：集成到 OAS 中（单端口）
+1. 运行安装脚本（会自动备份原 `app.py`）：
    ```bash
-   # 只装前端
    python install.py --oas-dir "E:\path\to\OnmyojiAutoScript"
-
-   # 前端 + 可选「任务串」后端插件
-   python install.py --oas-dir "E:\path\to\OnmyojiAutoScript" --with-playlist
    ```
 2. 之后直接双击 OAS 目录里的 **`start_web.bat`**，自动打开 `http://127.0.0.1:22288/`。
 
 > **防覆盖提示**：选方式二且平时还用官方 `oas.exe` 启动的话，建议在 `config/deploy.yaml` 里把 `AutoUpdate` 改成 `false`、`KeepLocalChanges` 改成 `true`，否则 `oas.exe` 自动更新时会把前端覆盖掉。方式一完全没这个问题。
+
+### 可选：开启「任务串」后端补丁（方式一、方式二都支持）
+无论你用的是方式一还是方式二，只要想解锁「任务串（顺序执行队列）」，把后端补丁装进 OAS 目录即可：
+```bash
+# 方式一用户：仅安装「任务串」后端补丁（不拷贝前端）
+python install.py --oas-dir "E:\path\to\OnmyojiAutoScript" --playlist-only
+
+# 方式二用户：集成前端 + 同时安装「任务串」后端补丁
+python install.py --oas-dir "E:\path\to\OnmyojiAutoScript" --with-playlist
+```
+装完重启 OAS 后端即可使用；不装的话前端会自动降级提示，不影响其他任何功能。手动接入说明见 [optional/playlist/README.md](optional/playlist/README.md)。
 
 ---
 
