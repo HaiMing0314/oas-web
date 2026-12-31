@@ -1590,6 +1590,10 @@
     }
     // 通用战斗分组的内部依赖
     if (groupName === 'general_battle_config' || groupName === 'battle_config') {
+      // 永生之海为双层阵容且无战前「出战」按钮，单队预设字段全部不生效，改由 sea_pre_battle_preset 接管
+      if (state.currentTask === 'EternitySea' && ['pre_battle_preset_enable', 'preset_enable', 'preset_group', 'preset_team'].includes(f.name)) {
+        return false;
+      }
       const presetOn = !!getFieldValue(data, groupName, 'preset_enable') || !!getFieldValue(data, groupName, 'pre_battle_preset_enable');
       if (f.name === 'preset_group' || f.name === 'preset_team') return presetOn;
       const greenOn = !!getFieldValue(data, groupName, 'green_enable');
@@ -1791,15 +1795,19 @@
         const presetOn = !!getFieldValue(data, groupName, 'preset_enable');
         const preBattleOn = !!getFieldValue(data, groupName, 'pre_battle_preset_enable');
         const notes = [];
-        if (lockOn && presetOn) {
-          notes.push('已开启「锁定阵容」，「准备阶段切换预设队伍（仅换式神）」不会生效；如需锁定阵容下换队并换御魂，请改用「战前切换队伍预设（含御魂）」。');
-        } else if (lockOn) {
-          notes.push('已开启「锁定阵容」，准备阶段切换预设不会生效；如需换队请使用「战前切换队伍预设（含御魂）」。');
-        } else if (presetOn) {
-          notes.push('提示：「准备阶段切换预设队伍（仅换式神）」不会自动切换御魂；若希望同时换式神和御魂，建议改用「战前切换队伍预设（含御魂）」。');
-        }
-        if (presetOn && preBattleOn) {
-          notes.push('注意：「战前切换队伍预设」与「准备阶段切换预设队伍」同时开启且共用同一个预设组/队伍，通常只需开启其中一个。');
+        if (state.currentTask === 'EternitySea') {
+          notes.push('永生之海为双层阵容，已隐藏无效的单队预设选项；请使用「永生之海双队战前预设御魂」配置 P1 / P2。');
+        } else {
+          if (lockOn && presetOn) {
+            notes.push('已开启「锁定阵容」，「准备阶段切换预设队伍（仅换式神）」不会生效；如需锁定阵容下换队并换御魂，请改用「战前切换队伍预设（含御魂）」。');
+          } else if (lockOn) {
+            notes.push('已开启「锁定阵容」，准备阶段切换预设不会生效；如需换队请使用「战前切换队伍预设（含御魂）」。');
+          } else if (presetOn) {
+            notes.push('提示：「准备阶段切换预设队伍（仅换式神）」不会自动切换御魂；若希望同时换式神和御魂，建议改用「战前切换队伍预设（含御魂）」。');
+          }
+          if (presetOn && preBattleOn) {
+            notes.push('注意：「战前切换队伍预设」与「准备阶段切换预设队伍」同时开启且共用同一个预设组/队伍，通常只需开启其中一个。');
+          }
         }
         notes.forEach((msg) => {
           const note = document.createElement('div');
