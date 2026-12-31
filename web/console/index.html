@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OAS 控制台</title>
+  <link rel="stylesheet" href="/console/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-seal">阴阳</div>
+        <div class="brand-meta">
+          <div class="brand-title">OAS 控制台</div>
+          <div class="brand-sub" id="wsStatusDot"><span class="dot offline"></span><span>连接中</span></div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="taskSearch" type="search" placeholder="搜索任务... (Ctrl+K)" autocomplete="off" />
+      </div>
+
+      <nav class="nav-scroll" id="navTree"></nav>
+
+      <div class="sidebar-footer">
+        <a class="nav-item tool-link" href="/tool/annotator" target="_blank" rel="noopener">
+          <span class="nav-label">图像标注工具</span>
+          <span class="ext-tag">↗</span>
+        </a>
+        <button class="nav-item" id="btnSettings" type="button">
+          <span class="nav-label">系统与更新</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 主区域 -->
+    <div class="main-area">
+      <!-- 顶部栏 -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="btnToggleMenu" title="展开菜单">☰</button>
+          <div class="instance-picker">
+            <select id="instanceSelect" title="切换实例"></select>
+            <button class="btn-subtle btn-sm" id="btnNewInstance" title="新建实例">＋</button>
+            <button class="btn-subtle btn-sm" id="btnRenameInstance" title="重命名">重命名</button>
+            <button class="btn-subtle btn-sm danger-text" id="btnDeleteInstance" title="删除">删除</button>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="state-badge" id="stateBadge"><span class="sdot"></span>未运行</span>
+          <button class="btn-primary btn-sm" id="btnStart">▶ 启动</button>
+          <button class="btn-danger btn-sm" id="btnStop" style="display:none">■ 停止</button>
+          <button class="icon-btn btn-sm" id="btnTheme" title="切换浅色/深色主题">☀️</button>
+        </div>
+      </header>
+
+      <!-- 主内容 -->
+      <main class="content" id="mainContent">
+        <!-- 1. 总览视图 -->
+        <section class="view active" id="viewOverview">
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <h1 class="page-title">运行总览</h1>
+                <div class="page-sub" id="overviewSubtitle">查看当前调度队列与实时运行日志</div>
+              </div>
+            </div>
+
+            <div id="overviewPlaylistBanner" class="playlist-live-banner" style="display:none"></div>
+
+            <div class="overview-grid">
+              <div class="card">
+                <div class="card-head-compact">
+                  <span class="card-title-sm">正在运行</span>
+                  <span class="count-pill" id="runningCount">0</span>
+                </div>
+                <div class="queue-list" id="runningList"></div>
+              </div>
+              <div class="card">
+                <div class="card-head-compact">
+                  <span class="card-title-sm">待执行队列</span>
+                  <span class="count-pill" id="pendingCount">0</span>
+                </div>
+                <div class="queue-list" id="pendingList"></div>
+              </div>
+              <div class="card">
+                <div class="card-head-compact">
+                  <span class="card-title-sm">等待调度</span>
+                  <span class="count-pill" id="waitingCount">0</span>
+                </div>
+                <div class="queue-list" id="waitingList"></div>
+              </div>
+            </div>
+
+            <div class="card log-card">
+              <div class="card-head-compact">
+                <span class="card-title-sm">实时日志</span>
+                <div class="log-controls">
+                  <input id="logFilter" type="search" placeholder="筛选关键字..." />
+                  <label class="inline-check"><input type="checkbox" id="logAutoScroll" checked /> 自动滚动</label>
+                  <button class="btn-subtle btn-sm" id="btnClearLog">清空</button>
+                </div>
+              </div>
+              <div class="log-viewer" id="logViewer"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 1.5 任务串视图 -->
+        <section class="view" id="viewPlaylists">
+          <div class="page-wrap">
+            <div class="page-head playlist-page-head">
+              <div>
+                <h1 class="page-title">任务串</h1>
+                <div class="page-sub">按顺序执行一组已启用任务，失败自动跳过并标红日志，整串跑完自动停止（与定时调度器互不影响）</div>
+              </div>
+              <button class="btn-primary btn-sm" id="btnNewPlaylist" type="button">＋ 新建任务串</button>
+            </div>
+
+            <div id="playlistLiveBanner" class="playlist-live-banner" style="display:none"></div>
+            <div id="playlistList" class="playlist-stack"></div>
+          </div>
+        </section>
+
+        <!-- 2. 任务配置视图 -->
+        <section class="view" id="viewTask">
+          <div class="page-wrap">
+            <div class="task-hero">
+              <div class="task-hero-left">
+                <div class="task-title-row">
+                  <h1 class="page-title" id="taskTitle">任务配置</h1>
+                  <span id="taskHeaderStatus"></span>
+                </div>
+                <div class="page-sub" id="taskSubtitle"></div>
+              </div>
+              <div class="task-hero-actions">
+                <label class="hero-enable-wrap no-anim" id="heroEnableWrap" style="display:none" title="控制 OAS 定时调度器是否按时间触发此任务；加入「任务串」的任务无需开启定时">
+                  <span>定时启用</span>
+                  <span class="switch">
+                    <input type="checkbox" id="heroEnableSwitch" />
+                    <span class="slider"></span>
+                  </span>
+                </label>
+                <button class="btn-primary btn-sm" id="btnRunTaskNow">立即执行</button>
+                <button class="btn-subtle btn-sm" id="btnExpandAll">展开全部</button>
+                <button class="btn-subtle btn-sm" id="btnCopyTask">复制到…</button>
+              </div>
+            </div>
+
+            <div id="taskGroups" class="settings-stack"></div>
+          </div>
+        </section>
+
+        <!-- 3. 系统与更新视图 -->
+        <section class="view" id="viewSettings">
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <h1 class="page-title">系统与更新</h1>
+                <div class="page-sub">后端服务管理、版本检查、诊断导出与推送测试</div>
+              </div>
+            </div>
+
+            <div class="settings-stack">
+              <div class="card">
+                <div class="card-head-compact"><span class="card-title-sm">版本与更新</span></div>
+                <div class="settings-rows">
+                  <div class="setting-row">
+                    <div class="setting-meta">
+                      <div class="setting-label">检查仓库更新</div>
+                      <div class="setting-hint">查看当前分支与最新提交</div>
+                    </div>
+                    <div class="setting-control row-gap">
+                      <button class="btn-primary btn-sm" id="btnCheckUpdate">检查更新</button>
+                      <button class="btn-subtle btn-sm" id="btnExecUpdate">执行更新</button>
+                    </div>
+                  </div>
+                  <div class="setting-row-block">
+                    <pre class="info-box" id="updateInfoBox">点击“检查更新”查看当前分支与提交信息。</pre>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head-compact"><span class="card-title-sm">诊断与服务</span></div>
+                <div class="settings-rows">
+                  <div class="setting-row">
+                    <div class="setting-meta">
+                      <div class="setting-label">导出诊断包</div>
+                      <div class="setting-hint" id="diagResult">打包日志与配置用于排查问题</div>
+                    </div>
+                    <div class="setting-control">
+                      <button class="btn-subtle btn-sm" id="btnExportDiag">导出诊断包</button>
+                    </div>
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-meta">
+                      <div class="setting-label">关闭后端服务</div>
+                      <div class="setting-hint">关闭后需重新双击 start_web.bat 启动</div>
+                    </div>
+                    <div class="setting-control">
+                      <button class="btn-danger btn-sm" id="btnKillServer">关闭服务</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head-compact"><span class="card-title-sm">消息推送测试</span></div>
+                <div class="settings-rows">
+                  <div class="setting-row">
+                    <div class="setting-meta"><div class="setting-label">推送配置</div></div>
+                    <div class="setting-control wide">
+                      <input class="ctrl-input" id="notifySetting" type="text" placeholder="onepush 参数，如 provider: pushplus ..." />
+                    </div>
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-meta"><div class="setting-label">通知标题</div></div>
+                    <div class="setting-control wide">
+                      <input class="ctrl-input" id="notifyTitle" type="text" value="OAS 测试通知" />
+                    </div>
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-meta"><div class="setting-label">通知内容</div></div>
+                    <div class="setting-control wide">
+                      <input class="ctrl-input" id="notifyContent" type="text" value="这是一条来自 OAS 控制台的测试消息。" />
+                    </div>
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-meta"><div class="setting-hint" id="notifyResult">发送一条测试推送以验证配置</div></div>
+                    <div class="setting-control">
+                      <button class="btn-primary btn-sm" id="btnNotifyTest">发送测试</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 帮助说明气泡 -->
+  <div class="help-popover" id="helpPopover" style="display:none"></div>
+
+  <!-- 通用弹窗 -->
+  <div class="modal-backdrop" id="modalBackdrop" style="display:none">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">提示</h3>
+        <button class="icon-btn btn-sm" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button class="btn-subtle btn-sm" id="modalCancel">取消</button>
+        <button class="btn-primary btn-sm" id="modalConfirm">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="/console/static/app.js"></script>
+</body>
+</html>

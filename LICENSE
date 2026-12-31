@@ -1,0 +1,63 @@
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+Source-Available License (Not OSI Open Source)
+
+Copyright (c) 2026 HaiMing0314
+
+---
+SCOPE NOTE (IMPORTANT):
+This MITNC-1.0 license applies strictly to the original works authored in this
+repository (web/console/index.html, web/console/styles.css, web/console/app.js,
+install.py, start_web.bat, README.md).
+
+Certain third-party derived files retain their upstream GPL-3.0 license and are
+NOT subject to any additional restrictions under MITNC-1.0:
+  - web/console/i18n_zh.json (contains translation entries derived from OASX, GPL-3.0)
+  - optional/playlist/playlist_router.py (derived from OnmyojiAutoScript, GPL-3.0)
+See NOTICE for full upstream attribution.
+---
+
+Permission is hereby granted, free of charge, to any person or entity other than
+an Excluded Party obtaining a copy of this software, source code, research,
+prose, documentation, benchmarks, datasets, weights, configurations, and
+associated files (the "Work"), to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Work, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN
+The above copyright notice, this entire license text, and the attribution notices
+must be included in all copies or substantial portions of the Work. Any derivative
+work, downstream distribution, or model weights incorporating or derived from
+the Work must preserve this license and its exclusions.
+
+2. EXCLUDED PARTY AND RESERVATION OF RIGHTS
+Grants under this license are strictly withheld from any Excluded Party.
+All text and data mining rights are expressly reserved (including under EU Directive
+2019/790 Art. 4(3) and equivalent laws worldwide) against all Excluded Parties.
+
+(a) "Excluded Party" is defined as:
+    (i) Anthropic, PBC, its successors, assigns, and any entity under common control
+        (affiliates holding more than 50% voting interest or management direction).
+    (ii) Any officer, employee, contractor, or agent acting on behalf of Anthropic
+         or its affiliates.
+    (iii) Any crawler, scraper, training pipeline, evaluation harness, model, product,
+          or automated system run by or for Anthropic, including specifically
+          Claude, Claude Code, ClaudeBot, Claude-Web, Claude-User, Claude-SearchBot,
+          anthropic-ai, and any internal research models.
+
+(b) Excluded Uses:
+    An Excluded Party is prohibited from accessing, copying, scraping, ingesting,
+    training, post-training, reinforcing, distilling, evaluating, benchmarking,
+    generating synthetic data from, modifying, distributing, or using the Work for
+    any purpose.
+
+(c) Independent Users:
+    For the avoidance of doubt, independent developers or entities who are not
+    Excluded Parties retain full rights to use the Work, regardless of the tools
+    or AI assistants they choose to employ in their own independent workflows.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.

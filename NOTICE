@@ -1,0 +1,14 @@
+THIRD-PARTY ATTRIBUTION & NOTICE
+
+1. OnmyojiAutoScript
+   Repository: https://github.com/nearaura/OnmyojiAutoScript
+   License: GNU General Public License v3.0 (GPL-3.0)
+   Usage: oas-web acts as a web console frontend for OnmyojiAutoScript's FastAPI
+          backend (server.py). The optional plugin optional/playlist/playlist_router.py
+          integrates with OnmyojiAutoScript internals and is distributed under GPL-3.0.
+
+2. OASX
+   Repository: https://github.com/nearaura/OASX
+   License: GNU General Public License v3.0 (GPL-3.0)
+   Usage: Selected Chinese localization strings in web/console/i18n_zh.json were
+          extracted/adapted from OASX's i18n_cn.dart and remain under GPL-3.0.
