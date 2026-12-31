@@ -1087,7 +1087,9 @@
       return false;
     }
     if (groupName === 'scheduler') return false;
-    if (isSwitchGroup(groupName)) return !!getFieldValue(data, groupName, 'enable');
+    if (isSwitchGroup(groupName)) {
+      return !!getFieldValue(data, groupName, 'enable') || !!getFieldValue(data, groupName, 'enable_switch_by_name');
+    }
     if (groupName === 'invite_config') {
       const status = findFieldValueAny(data, 'user_status');
       return status === undefined || status === 'leader';
@@ -1115,8 +1117,10 @@
     }
     if (isSwitchGroup(groupName)) {
       const en = getFieldValue(data, groupName, 'enable');
-      if (!en) return renderSummaryTags(['未启用']);
-      const byName = getFieldValue(data, groupName, 'enable_switch_by_name');
+      const byName = !!getFieldValue(data, groupName, 'enable_switch_by_name');
+      if (!en) {
+        return renderSummaryTags(byName ? ['未启用', '⚠ OCR 切换仍开启'] : ['未启用']);
+      }
       if (byName) {
         const g = getFieldValue(data, groupName, 'group_name') || '未填分组';
         const tm = getFieldValue(data, groupName, 'team_name') || '未填队伍';
@@ -1295,6 +1299,10 @@
           const next = e.target.checked;
           try {
             await saveArg(task, groupName, 'enable', 'boolean', next);
+            if (!next && isSwitchGroup(groupName) && getFieldValue(data, groupName, 'enable_switch_by_name')) {
+              await saveArg(task, groupName, 'enable_switch_by_name', 'boolean', false);
+              toast('已同时关闭「通过OCR来切换御魂预设」');
+            }
             if (next) state.expandedCards.add(groupName);
             else state.expandedCards.delete(groupName);
             renderTaskPage();
@@ -1332,11 +1340,51 @@
       const rowsWrap = document.createElement('div');
       rowsWrap.className = 'settings-rows';
 
-      if ((groupName === 'general_battle_config' || groupName === 'battle_config') && getFieldValue(data, groupName, 'lock_team_enable')) {
-        const note = document.createElement('div');
-        note.className = 'inline-note';
-        note.textContent = '已开启「锁定阵容」，预设队伍切换在准备界面不会生效。';
-        rowsWrap.appendChild(note);
+      if (isSwitchGroup(groupName) && !getFieldValue(data, groupName, 'enable') && getFieldValue(data, groupName, 'enable_switch_by_name')) {
+        const warn = document.createElement('div');
+        warn.className = 'inline-note';
+        warn.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;';
+        const warnText = document.createElement('span');
+        warnText.textContent = '检测到「通过OCR来切换御魂预设」仍为开启（OAS 后端会独立执行它，仍会进式神录尝试换御魂）。';
+        const fixBtn = document.createElement('button');
+        fixBtn.type = 'button';
+        fixBtn.className = 'btn-subtle btn-sm';
+        fixBtn.style.whiteSpace = 'nowrap';
+        fixBtn.textContent = '关闭 OCR 切换';
+        fixBtn.onclick = async () => {
+          try {
+            await saveArg(task, groupName, 'enable_switch_by_name', 'boolean', false);
+            state.expandedCards.delete(groupName);
+            toast('已关闭「通过OCR来切换御魂预设」');
+            renderTaskPage();
+          } catch (err) { toast(err.message, 'err'); }
+        };
+        warn.appendChild(warnText);
+        warn.appendChild(fixBtn);
+        rowsWrap.appendChild(warn);
+      }
+
+      if (groupName === 'general_battle_config' || groupName === 'battle_config') {
+        const lockOn = !!getFieldValue(data, groupName, 'lock_team_enable');
+        const presetOn = !!getFieldValue(data, groupName, 'preset_enable');
+        const preBattleOn = !!getFieldValue(data, groupName, 'pre_battle_preset_enable');
+        const notes = [];
+        if (lockOn && presetOn) {
+          notes.push('已开启「锁定阵容」，「准备阶段切换预设队伍（仅换式神）」不会生效；如需锁定阵容下换队并换御魂，请改用「战前切换队伍预设（含御魂）」。');
+        } else if (lockOn) {
+          notes.push('已开启「锁定阵容」，准备阶段切换预设不会生效；如需换队请使用「战前切换队伍预设（含御魂）」。');
+        } else if (presetOn) {
+          notes.push('提示：「准备阶段切换预设队伍（仅换式神）」不会自动切换御魂；若希望同时换式神和御魂，建议改用「战前切换队伍预设（含御魂）」。');
+        }
+        if (presetOn && preBattleOn) {
+          notes.push('注意：「战前切换队伍预设」与「准备阶段切换预设队伍」同时开启且共用同一个预设组/队伍，通常只需开启其中一个。');
+        }
+        notes.forEach((msg) => {
+          const note = document.createElement('div');
+          note.className = 'inline-note';
+          note.textContent = msg;
+          rowsWrap.appendChild(note);
+        });
       }
 
       let visibleCount = 0;
