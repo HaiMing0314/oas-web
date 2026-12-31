@@ -1,24 +1,39 @@
-# oas-web · 阴阳师 OnmyojiAutoScript 轻量中文 Web 控制台
+# oas-web
 
-**零依赖、零构建的纯静态中文 Web 控制台**，配合 [**OnmyojiAutoScript (OAS)**](https://github.com/nearaura/OnmyojiAutoScript) 的 FastAPI 后端（`server.py`，默认端口 `22288`）使用。只需 4 个纯静态文件（约 **160 KB**），打开浏览器即可直接用。
+**oas-web** 是面向 [OnmyojiAutoScript (OAS)](https://github.com/nearaura/OnmyojiAutoScript) 的纯静态中文 Web 控制台，提供运行总览、实时日志、实例管理、任务参数编辑、双主题切换以及可选的「任务串」顺序编排。
+
+本仓库聚焦前端交互体验，不包含 OAS 服务端本体。
 
 `阴阳师` · `Onmyoji` · `OnmyojiAutoScript` · `OAS` · `OASX` · `OAS 前端` · `Web 控制台` · `任务串` · `零依赖`
 
 ---
 
-## 特点
+## 主要能力
 
-1. **极简轻量化**：4 个纯静态文件（约 **160 KB**），改完刷新浏览器即生效，无需 Node.js、npm、Flutter 或 Electron 编译环境；
-2. **启动链路短**：无需填写服务地址或登录注册，启动即可直接连上本机 `22288`；
-3. **跨平台访问**：Windows / macOS / Linux / 局域网手机浏览器打开即用，无需等待各平台预编译 Release；
-4. **中文与可读性整理**：重新归类核心/御魂/日常/寮/专项/每周/活动任务；枚举中文下拉、分段按钮与整数步进器；将 `2023-01-01` 显示为 **立即执行**、`-1,-1` 显示为 **不切换**；
-5. **独立目录防覆盖**：推荐使用「独立目录」模式，怎么更新官方 `oas.exe` 都不会覆盖前端。
+- **运行总览与直控**：实时查看正在运行 / 待执行队列 / 等待调度，支持 **`■ 停止`**、**`立即执行`** 与 **`移除`**（仅关闭定时调度，不删除参数配置）
+- **实时日志**：WebSocket 实时推流，支持关键字筛选、自动滚动、清空与 `ERROR` 高亮标红
+- **实例与任务配置**：多实例新建/重命名/删除；重新归类核心/御魂/日常/寮/专项/每周/活动任务；枚举下拉、分段按钮、整数步进器，并将 `2023-01-01` 显示为 **立即执行**、`-1,-1` 显示为 **不切换**
+- **双主题切换**：平安夜庭（深色青瓷玉） / 晴空宣纸（浅色）
+- **跨平台访问**：Windows / macOS / Linux / 局域网手机浏览器打开即用，无需编译 Release
+- **可选「任务串」编排**：将「任务启用（串内顺序执行）」与「调度器启用（定时触发）」解耦，支持复制、重排、失败跳过标红、跑完自动停止；未安装补丁时自动优雅降级
 
-**核心特性：**
-- **零构建、零依赖**：纯 HTML / CSS / JS，无需构建步骤或编译 Release；
-- **双主题**：平安夜庭（深色青瓷玉） / 晴空宣纸（浅色）；
-- **总览队列直控**：正在运行支持 **`■ 停止`**，待执行/等待调度支持 **`立即执行`** 与 **`移除`**（仅关闭定时调度，不删除参数配置）；
-- **可选「任务串」补丁**：把「任务启用（串内顺序执行）」与「调度器启用（定时触发）」解耦，支持复制、重排、失败跳过标红日志、整串跑完自动停止；未安装补丁时前端自动优雅降级。
+---
+
+## 技术栈
+
+- **前端**：原生 HTML / CSS / JavaScript（4 个静态文件，约 160 KB），零构建、零 npm 依赖
+- **通信**：直接对接 OAS FastAPI REST / WebSocket API（默认 `22288` 端口）
+- **独立启动器**：Python 标准库 `http.server`（`serve.py`），零第三方依赖
+
+---
+
+## 运行环境
+
+- **后端**：已准备好的 [OnmyojiAutoScript](https://github.com/nearaura/OnmyojiAutoScript)（整合包或源码均可，默认监听 `22288` 端口）
+- **Python**：`>= 3.10`（使用 OAS 整合包自带的 `toolkit\python.exe` 即可，无需额外安装）
+- **浏览器**：任意现代浏览器（Chrome / Edge / Safari / Firefox）
+
+> **路径建议**：OAS 目录和 `oas-web` 目录尽量不要包含中文或空格，也不要和官方整合包放在同一个文件夹内（方式一）。
 
 ---
 
@@ -26,49 +41,44 @@
 
 | 方式 | 怎么放 | 怎么启动 | 特点 |
 |---|---|---|---|
-| **方式一：独立目录（推荐）** | 单独放任意文件夹，不改 OAS 前端文件 | 双击 **`start_oas_web.bat`** | 默认自动找本机 `22288` 端口上的 OAS；OAS 怎么自动更新都**不会覆盖**前端；访问 `http://127.0.0.1:22289/` |
+| **方式一：独立目录（推荐）** | 单独放任意文件夹，不改 OAS 前端文件 | 双击 **`start_oas_web.bat`** | 默认自动找本机 `22288` 端口上的 OAS；OAS 更新**不会覆盖**前端；访问 `http://127.0.0.1:22289/` |
 | **方式二：集成到 OAS 中** | 运行 `install.py` 选择你的 OAS 目录并拷贝过去（也可手动拷贝） | 双击 OAS 目录里的 **`start_web.bat`** | 只占一个端口（`http://127.0.0.1:22288/`），手机连局域网更方便 |
 
-### 方式一：独立目录（推荐，最省心）
-1. 先正常启动你的 OAS（官方 `oas.exe` 或 `server.py`，默认监听 `22288`）。
-2. 直接双击本文件夹里的 **`start_oas_web.bat`**。
-   - 检测到 `22288` 在运行 → 自动打开 `http://127.0.0.1:22289/` 直接用。
-   - 没检测到 `22288` → 首次会让你选一次 OAS 根目录（记住路径），自动帮你把 OAS 后端一起拉起来。
-3. *可选*：如果 OAS 不在本机 `22288`（比如改了端口或在另一台电脑），用命令行指定即可：
+### 方式一：独立目录（推荐）
+1. 先启动你的 OAS（`oas.exe` 或 `server.py`，默认监听 `22288`）。
+2. 双击本目录里的 **`start_oas_web.bat`**（或运行 `python serve.py`）。
+   - 检测到 `22288` 已在运行 → 自动打开 `http://127.0.0.1:22289/` 直接连接。
+   - 未检测到 `22288` → 首次提示选择一次 OAS 根目录（记住到本地 `oas_web_local.json`），自动帮忙拉起 `server.py`。
+3. 如需连接自定义端口或局域网内的 OAS：
    ```bash
    python serve.py --oas-url http://192.168.1.10:22288 --port 22289
    ```
 
 ### 方式二：集成到 OAS 中（单端口）
-1. 运行 **`python install.py`**，按提示弹窗选择（或手动输入）你的 OAS 根目录，选 `1`（仅前端）或 `2`（前端 + 任务串补丁）即可，脚本会自动备份原 `app.py`。
-   - *如果你更习惯手动拷贝*：把 `web/console/` 拷到 `<你的 OAS 根目录>/module/server/web/console/`、把 `start_web.bat` 拷到 OAS 根目录，再在 `module/server/app.py` 挂载静态路由即可。
-2. 之后直接双击 OAS 目录里的 **`start_web.bat`**，自动打开 `http://127.0.0.1:22288/`。
+1. 运行 **`python install.py`**，按提示选择你的 OAS 根目录并输入 `1`（仅前端）或 `2`（前端 + 任务串补丁），脚本会自动备份原 `app.py`。
+   - *手动拷贝*：将 `web/console/` 拷至 `<你的 OAS 根目录>/module/server/web/console/`、将 `start_web.bat` 拷至 OAS 根目录，并在 `module/server/app.py` 挂载静态路由即可。
+2. 之后直接双击 OAS 目录里的 **`start_web.bat`**，访问 `http://127.0.0.1:22288/`。
 
-> **防覆盖提示**：选方式二且平时还用官方 `oas.exe` 启动的话，建议在 `config/deploy.yaml` 里把 `AutoUpdate` 改成 `false`、`KeepLocalChanges` 改成 `true`，否则 `oas.exe` 自动更新时会把前端覆盖掉。方式一完全没这个问题。
+> **防覆盖提示**：使用方式二且仍通过官方 `oas.exe` 启动时，建议在 `config/deploy.yaml` 中设置 `AutoUpdate: false`、`KeepLocalChanges: true`。方式一不受自动更新影响。
 
 ---
 
-## 什么是「任务串」？（可选后端补丁，方式一、二都支持）
+## 可选：「任务串」后端补丁
 
-### 它解决什么问题？
-OAS 原生的任务调度把 **「任务启用」和「定时调度器启用」绑成了同一个开关**，默认你每天都能按时开电脑挂机。但很多玩家其实是：
-> “我打开电脑/服务时，想把一串日常任务（如 **八岐大蛇 → 个人突破 → 逢魔之时**）按我排好的顺序跑一遍，跑完就停，明天不一定准点开电脑。”
+### 解决什么问题？
+OAS 原生调度把「任务启用」和「定时调度器启用」绑定为同一个开关。但在很多实际场景里，用户打开电脑时只希望把一组任务（如 **八岐大蛇 → 个人突破 → 逢魔之时**）按固定顺序跑一遍、跑完就停，而不一定每天准点挂机。
 
-「任务串」把这两件事彻底解耦：
-- **串内开关 = 任务启用**（只管本次顺不顺序执行，不影响原 `next_run` / `scheduler.enable`）；
-- **任务页右上角 = 定时启用**（只有你想挂机走定时调度时才开）；
-- 支持**新建、重命名、同实例/跨实例复制、调整顺序**；
-- 某个任务失败时**标红日志并跳过继续下一个**，整串跑完**自动停止实例**。
+「任务串」将两者解耦：
+- **串内开关 = 任务启用**：只控制是否参与本串顺序执行，不改动原 `scheduler.enable` / `next_run`；
+- **任务页右上角 = 定时启用**：需要定时挂机时再开启；
+- 支持新建、重命名、同实例/跨实例复制、调整顺序；单个任务失败时输出 `ERROR` 日志并**跳过继续下一个**，整串跑完**自动停止实例**。
 
-### 目前怎么启用？
-我们已经将该功能提交为后端 PR [nearaura/OnmyojiAutoScript#133](https://github.com/nearaura/OnmyojiAutoScript/pull/133)（待上游合并）；**等上游合并后就不需要再单独安装补丁**。在此之前，先按下面方式临时安装即可：
-- 运行 **`python install.py`**，选择你的 OAS 目录后输入 **`3`**（方式一用户：仅装补丁不拷前端）或 **`2`**（方式二用户：前端 + 补丁一起装）。
-- 也可以用命令行：
-  ```bash
-  python install.py --oas-dir "<你的 OAS 根目录>" --playlist-only   # 方式一
-  python install.py --oas-dir "<你的 OAS 根目录>" --with-playlist   # 方式二
-  ```
-- 装完重启 OAS 后端即可使用；不装的话前端会自动降级提示，不影响其余全部功能。手动接入细节见 [optional/playlist/README.md](optional/playlist/README.md)。
+### 安装方式（方式一、二均支持）
+该功能已提交后端 PR：[nearaura/OnmyojiAutoScript#133](https://github.com/nearaura/OnmyojiAutoScript/pull/133)。**合入上游后无需再手动安装补丁**；合入前运行 **`python install.py`** 选择你的 OAS 目录：
+- 方式一用户选 **`3`**（或 `python install.py --oas-dir "<你的 OAS 根目录>" --playlist-only`）
+- 方式二用户选 **`2`**（或 `python install.py --oas-dir "<你的 OAS 根目录>" --with-playlist`）
+
+装完重启 OAS 后端即可使用；不装时前端自动降级提示，其余功能完全正常。手动接入说明见 [optional/playlist/README.md](optional/playlist/README.md)。
 
 ---
 
@@ -79,29 +89,27 @@ oas-web/
 ├── web/console/
 │   ├── index.html          # 页面结构
 │   ├── styles.css          # 双主题样式（平安夜庭 / 晴空宣纸）
-│   ├── app.js              # 交互、WS 实时日志、自动后端发现与任务串降级
+│   ├── app.js              # 交互、WS 实时日志、后端自动发现与任务串降级
 │   └── i18n_zh.json        # 中文化词条（部分衍生自 OASX，GPL-3.0）
 ├── optional/playlist/      # 可选「任务串」后端路由补丁（GPL-3.0）
 │   ├── playlist_router.py
 │   └── README.md
-├── serve.py                # 模式一：零依赖独立启动器（自动探测 22288 / 可选代启）
-├── start_oas_web.bat       # 模式一：Windows 一键启动脚本
-├── install.py              # 模式二：一键挂载安装并自动备份 app.py / script_process.py
-├── start_web.bat           # 模式二：挂载到 OAS 后的 Windows 启动脚本
-├── LICENSE                 # 原创部分 MITNC-1.0；衍生文件保持 GPL-3.0
+├── serve.py                # 方式一：零依赖独立启动器
+├── start_oas_web.bat       # 方式一：Windows 一键启动脚本
+├── install.py              # 交互式安装脚本（自动备份 app.py / script_process.py）
+├── start_web.bat           # 方式二：集成到 OAS 后的 Windows 启动脚本
+├── LICENSE                 # 原创部分 MITNC-1.0；衍生文件保留 GPL-3.0
 └── NOTICE                  # 上游开源项目致谢与协议说明
 ```
 
 ---
 
-## 与官方 OAS 的兼容性
-- 不安装 `--with-playlist` 时，所有原生 API 功能（运行总览、实时日志、实例管理、任务参数配置、立即执行、定时移除、更新/诊断/推送测试）全部开箱可用。
-- 「任务串」数据保存在 `<OAS>/data/playlists.json`，不放在 `config/` 目录，不会污染实例列表或任务原生 `scheduler.enable` / `next_run`。
-- **推荐配套修复**：老版本 OAS 若点击「立即执行」无反应，可同步合入官方已合并的 [nearaura/OnmyojiAutoScript#121](https://github.com/nearaura/OnmyojiAutoScript/pull/121)（修复 `script_start`/`script_stop` 漏写 `await` 与 `sync_next_run` 覆盖显式时间）。
+## 致谢与许可证
 
----
+- [OnmyojiAutoScript](https://github.com/nearaura/OnmyojiAutoScript)（GPL-3.0）：自动化后端本体
+- [OASX](https://github.com/nearaura/OASX)（GPL-3.0）：基础中文词条参考
+- **许可证**：本仓库原创部分（`index.html`、`styles.css`、`app.js`、`serve.py`、`start_oas_web.bat`、`install.py`、`start_web.bat`、`README.md`）采用 **MITNC-1.0**（`LicenseRef-MITNC-1.0`，Source-Available）；衍生文件（`web/console/i18n_zh.json`、`optional/playlist/playlist_router.py`）保留上游 **GPL-3.0** 协议，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
 
-## 致谢与协议
-- 感谢 [OnmyojiAutoScript](https://github.com/nearaura/OnmyojiAutoScript)（GPL-3.0）提供的自动化后端。
-- 感谢 [OASX](https://github.com/nearaura/OASX)（GPL-3.0）提供的基础中文翻译词条参考。
-- 本仓库原创部分（`index.html`、`styles.css`、`app.js`、`serve.py`、`start_oas_web.bat`、`install.py`、`start_web.bat`、`README.md`）采用 **MITNC-1.0**（`LicenseRef-MITNC-1.0`，Source-Available）；衍生文件（`web/console/i18n_zh.json`、`optional/playlist/playlist_router.py`）保留上游 **GPL-3.0** 协议，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+## 声明
+
+本项目免费开源，仅供学习交流使用；使用本项目产生的一切问题与作者无关。
