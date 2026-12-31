@@ -140,6 +140,7 @@
     playlists: [],
     playlistStatus: null,
     playlistSupported: true,
+    apiBase: '', // 空字符串表示同源挂载模式；独立 serve.py 模式下自动发现 OAS 后端地址
     collapsedNav: new Set(JSON.parse(localStorage.getItem('oas_collapsed_groups') || '[]')),
     expandedCards: new Set(), // 当前任务展开的折叠分组
     allExpanded: false,
@@ -172,8 +173,30 @@
     setTimeout(() => el.remove(), 2200);
   }
 
+  async function discoverApiBase() {
+    // 独立模式（serve.py）下读取 /__oas_web_config 获取目标 OAS 后端地址；同源挂载模式忽略
+    try {
+      const resp = await fetch('/__oas_web_config', { cache: 'no-store' });
+      if (!resp.ok) return;
+      const cfg = await resp.json();
+      if (cfg && cfg.standalone && cfg.api_base) {
+        state.apiBase = String(cfg.api_base).replace(/\/+$/, '');
+      }
+    } catch (_) {}
+  }
+
+  function wsUrlFor(name) {
+    if (state.apiBase) {
+      const u = new URL(state.apiBase);
+      const wsProto = u.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${wsProto}//${u.host}/ws/${encodeURIComponent(name)}`;
+    }
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${location.host}/ws/${encodeURIComponent(name)}`;
+  }
+
   async function api(path, options = {}) {
-    const res = await fetch(path, {
+    const res = await fetch(`${state.apiBase}${path}`, {
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
       ...options,
     });
@@ -297,7 +320,10 @@
   // i18n
   async function loadI18n() {
     let base = {};
-    try { base = await api('/console/static/i18n_zh.json'); } catch (_) {}
+    try {
+      const r = await fetch('/console/static/i18n_zh.json', { cache: 'no-store' });
+      if (r.ok) base = await r.json();
+    } catch (_) {}
     let extra = {};
     try {
       const resp = await api('/home/additional_translate');
@@ -427,8 +453,7 @@
     state.logs = [];
     renderLogs();
 
-    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(`${proto}//${location.host}/ws/${encodeURIComponent(name)}`);
+    const ws = new WebSocket(wsUrlFor(name));
     state.ws = ws;
 
     ws.onopen = () => setWsStatus(true, `已连接 ${name}`);
@@ -1738,6 +1763,7 @@
     applyTheme(localStorage.getItem('oas_theme') || 'dark');
     bindEvents();
     try {
+      await discoverApiBase();
       await loadI18n();
       await loadMenu();
       await loadInstances();

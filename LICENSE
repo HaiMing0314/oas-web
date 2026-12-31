@@ -8,7 +8,7 @@ Copyright (c) 2026 HaiMing0314
 SCOPE NOTE (IMPORTANT):
 This MITNC-1.0 license applies strictly to the original works authored in this
 repository (web/console/index.html, web/console/styles.css, web/console/app.js,
-install.py, start_web.bat, README.md).
+serve.py, start_oas_web.bat, install.py, start_web.bat, README.md).
 
 Certain third-party derived files retain their upstream GPL-3.0 license and are
 NOT subject to any additional restrictions under MITNC-1.0:
