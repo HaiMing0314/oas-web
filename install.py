@@ -142,23 +142,65 @@ def patch_script_process(sp_py: Path) -> None:
     print(f"[OK] 已更新 {sp_py}（原始备份：{backup.name}）")
 
 
+def pick_oas_dir() -> str:
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        selected = filedialog.askdirectory(title="请选择 OnmyojiAutoScript 根目录（含 server.py）")
+        root.destroy()
+        if selected:
+            return selected
+    except Exception:
+        pass
+    try:
+        return input("请输入 OnmyojiAutoScript 根目录路径: ").strip().strip('"')
+    except (EOFError, KeyboardInterrupt):
+        return ""
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Install oas-web into an OnmyojiAutoScript directory.")
-    parser.add_argument("--oas-dir", required=True, help="OnmyojiAutoScript 根目录路径")
+    parser.add_argument("--oas-dir", default="", help="OnmyojiAutoScript 根目录路径（不填则弹窗/手动输入）")
     parser.add_argument("--with-playlist", action="store_true", help="同时安装可选的「任务串」后端插件")
     parser.add_argument("--playlist-only", action="store_true", help="仅安装「任务串」后端插件（配合独立目录模式使用）")
     args = parser.parse_args()
 
-    oas_dir = Path(args.oas_dir).resolve()
-    app_py = oas_dir / "module" / "server" / "app.py"
-    if not app_py.exists():
-        print(f"[ERROR] 未找到 {app_py}，请确认 --oas-dir 指向 OnmyojiAutoScript 根目录。")
+    raw_dir = args.oas_dir or pick_oas_dir()
+    if not raw_dir:
+        print("[CANCEL] 未选择 OAS 目录，已退出。")
         return 1
 
+    oas_dir = Path(raw_dir).resolve()
+    app_py = oas_dir / "module" / "server" / "app.py"
+    if not app_py.exists():
+        print(f"[ERROR] 未找到 {app_py}，请确认选择的是 OnmyojiAutoScript 根目录。")
+        return 1
+
+    playlist_only = args.playlist_only
     install_playlist = args.with_playlist or args.playlist_only
 
+    # 未传模式参数时交互式选择
+    if not args.oas_dir and not args.with_playlist and not args.playlist_only:
+        print("\n请选择安装内容：")
+        print("  1. 集成前端到 OAS 中（不含任务串补丁）")
+        print("  2. 集成前端到 OAS 中 + 安装「任务串」后端补丁")
+        print("  3. 仅安装「任务串」后端补丁（配合方式一独立目录使用）")
+        try:
+            choice = input("输入数字 [默认 1]: ").strip() or "1"
+        except (EOFError, KeyboardInterrupt):
+            choice = "1"
+        if choice == "2":
+            install_playlist = True
+        elif choice == "3":
+            playlist_only = True
+            install_playlist = True
+
     # 1. 复制纯静态前端（除非 --playlist-only）
-    if not args.playlist_only:
+    if not playlist_only:
         dst_web = oas_dir / "module" / "server" / "web" / "console"
         dst_web.mkdir(parents=True, exist_ok=True)
         for f in (ROOT / "web" / "console").iterdir():
@@ -177,7 +219,7 @@ def main() -> int:
     patch_app_py(app_py, with_playlist=install_playlist)
 
     # 4. 复制启动脚本（Windows，除非 --playlist-only）
-    if not args.playlist_only:
+    if not playlist_only:
         bat = ROOT / "start_web.bat"
         if bat.exists():
             shutil.copy2(bat, oas_dir / "start_web.bat")
