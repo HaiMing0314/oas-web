@@ -124,31 +124,6 @@
           </div>
         </section>
 
-        <!-- 1.8 每日方案（命名分组：单选互斥 + 按星期自动切换） -->
-        <section class="view" id="viewProfiles">
-          <div class="page-wrap">
-            <div class="page-head playlist-page-head">
-              <div>
-                <h1 class="page-title">每日方案</h1>
-                <div class="page-sub">在同一个实例内维护多套命名参数方案（单选互斥），公共设置（桌面版、庭院皮肤、签到等）始终共用一份；可绑定周几自动切换。</div>
-              </div>
-              <div class="profile-toolbar">
-                <label class="hero-enable-wrap no-anim" title="开启后每天首次打开页面（或跨午夜时）自动切换到匹配今日星期的方案，并同步差异参数到当前实例">
-                  <span>按星期自动切换</span>
-                  <span class="switch">
-                    <input type="checkbox" id="profileAutoWeekday" />
-                    <span class="slider"></span>
-                  </span>
-                </label>
-                <button class="btn-primary btn-sm" id="btnNewProfile" type="button">＋ 新建方案</button>
-              </div>
-            </div>
-
-            <div id="profileStatusBanner" class="playlist-live-banner" style="display:none"></div>
-            <div id="profileList" class="playlist-stack"></div>
-          </div>
-        </section>
-
         <!-- 2. 任务配置视图 -->
         <section class="view" id="viewTask">
           <div class="page-wrap">
@@ -174,6 +149,7 @@
               </div>
             </div>
 
+            <div id="taskProfileBar" class="task-profile-bar" style="display:none"></div>
             <div id="taskGroups" class="settings-stack"></div>
           </div>
         </section>

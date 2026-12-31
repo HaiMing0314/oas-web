@@ -1002,37 +1002,70 @@ button { font-family: inherit; }
   font-size: 11.5px;
 }
 
-/* 每日方案（单选互斥 + 按星期自动切换） */
-.profile-toolbar {
+/* 任务页内嵌「每日方案」条（单选互斥 + 按星期自动切换） */
+.task-profile-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  background: var(--card-bg);
+}
+.task-profile-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
 }
-.profile-card.active {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-soft);
+.task-profile-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
-.profile-radio {
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  border: 2px solid var(--line);
+.profile-pill-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  background: var(--well-bg);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
   cursor: pointer;
 }
-.profile-card.active .profile-radio {
+.profile-pill-btn:hover {
   border-color: var(--accent);
+  color: var(--ink);
 }
-.profile-card.active .profile-radio::after {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--accent);
+.profile-pill-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.profile-pill-btn .wk-tag {
+  font-size: 11px;
+  opacity: 0.78;
+}
+.task-profile-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  flex-wrap: wrap;
+}
+.task-profile-ops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 .profile-weekdays {
   display: flex;
@@ -1059,43 +1092,6 @@ button { font-family: inherit; }
 .weekday-chip.taken:not(.active) {
   opacity: 0.58;
   border-style: dashed;
-}
-.profile-task-picker {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 6px;
-  max-height: 220px;
-  overflow-y: auto;
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px solid var(--line-soft);
-  background: var(--well-bg);
-}
-.profile-task-opt {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--ink);
-  cursor: pointer;
-}
-.profile-summary-body {
-  padding: 10px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--ink-secondary);
-}
-.profile-diff-line {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.profile-diff-task {
-  color: var(--ink);
-  font-weight: 600;
 }
 .playlist-row-right {
   display: flex;
