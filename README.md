@@ -61,6 +61,8 @@
    python serve.py --oas-url http://192.168.1.10:22288 --port 22289
    ```
 
+> **桌面版权限提示**：使用阴阳师桌面版时，请确保 **OAS 后端以管理员身份启动**（若由 `start_oas_web.bat` 代启，右键以管理员身份运行它即可；若此前已用普通权限启动了 `22288` 后端，请先关闭旧后端再重开），否则可能出现无法还原最小化窗口或 `SetWindowPos` 拒绝访问。
+
 ### 方式二：集成到 OAS 中（单端口）
 1. 运行 **`python install.py`**，按提示选择你的 OAS 根目录并输入 `1`（仅前端）或 `2`（前端 + 任务串补丁），脚本会自动备份原 `app.py`。
    - *手动拷贝*：将 `web/console/` 拷至 `<你的 OAS 根目录>/module/server/web/console/`、将 `start_web.bat` 拷至 OAS 根目录，并在 `module/server/app.py` 挂载静态路由即可。
