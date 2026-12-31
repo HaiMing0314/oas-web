@@ -2189,7 +2189,47 @@
     };
 
     $('btnRunTaskNow').onclick = () => {
-      if (state.currentTask) syncNextRun(state.currentTask, nowDateTimeStr()).catch((e) => toast(e.message, 'err'));
+      const task = state.currentTask;
+      if (!task) return;
+      const otherPending = [...new Set(
+        (state.schedule?.pending || [])
+          .map((it) => (typeof it === 'string' ? it : it?.name))
+          .filter((n) => n && n !== task)
+      )];
+      if (!otherPending.length) {
+        syncNextRun(task, nowDateTimeStr()).catch((e) => toast(e.message, 'err'));
+        return;
+      }
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;';
+      const p = document.createElement('div');
+      p.textContent = `调度队列中还有其他已到期任务：${otherPending.map((n) => t(n, n)).join('、')}。直接启动调度器可能会先执行它们。`;
+      wrap.appendChild(p);
+      const queueBtn = document.createElement('button');
+      queueBtn.type = 'button';
+      queueBtn.className = 'btn-subtle btn-sm';
+      queueBtn.style.alignSelf = 'flex-start';
+      queueBtn.textContent = '仍按队列一起执行';
+      queueBtn.onclick = () => {
+        $('modalCancel').click();
+        syncNextRun(task, nowDateTimeStr()).catch((e) => toast(e.message, 'err'));
+      };
+      wrap.appendChild(queueBtn);
+      openModal({
+        title: `执行「${t(task, task)}」`,
+        bodyEl: wrap,
+        confirmText: '仅执行当前任务',
+        onConfirm: async () => {
+          for (const ot of otherPending) {
+            await api(
+              `/${encodeURIComponent(state.currentInstance)}/${encodeURIComponent(ot)}/scheduler/enable/value?types=boolean&value=false`,
+              { method: 'PUT' }
+            );
+          }
+          toast(`已关闭 ${otherPending.length} 个其他到期任务的定时开关`);
+          await syncNextRun(task, nowDateTimeStr());
+        },
+      });
     };
     $('btnCopyTask').onclick = () => {
       if (state.currentTask) openCopyModal(state.currentTask, '');
