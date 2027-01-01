@@ -673,6 +673,34 @@
     return b.profiles.find((p) => p.id === b.activeId) || null;
   }
 
+  function mergeLocalProfilesInto(target) {
+    let restored = 0;
+    const keys = ['oas_web_profiles_v2', 'oas_web_profiles_v1'];
+    for (const k of keys) {
+      let parsed = null;
+      try {
+        const raw = localStorage.getItem(k);
+        parsed = raw ? JSON.parse(raw) : null;
+      } catch (_) { continue; }
+      if (!parsed || typeof parsed !== 'object') continue;
+      Object.entries(parsed).forEach(([inst, instObj]) => {
+        const srcTasks = instObj && typeof instObj.tasks === 'object' ? instObj.tasks : null;
+        if (!srcTasks) return;
+        if (!target[inst] || typeof target[inst] !== 'object') target[inst] = {};
+        if (!target[inst].tasks || typeof target[inst].tasks !== 'object') target[inst].tasks = {};
+        Object.entries(srcTasks).forEach(([tk, srcBucket]) => {
+          if (!srcBucket || !Array.isArray(srcBucket.profiles) || !srcBucket.profiles.length) return;
+          const dstBucket = target[inst].tasks[tk];
+          if (!dstBucket || !Array.isArray(dstBucket.profiles) || !dstBucket.profiles.length) {
+            target[inst].tasks[tk] = srcBucket;
+            restored += srcBucket.profiles.length;
+          }
+        });
+      });
+    }
+    return restored;
+  }
+
   async function loadProfiles() {
     if (state.profilesSupported) {
       try {
@@ -680,6 +708,11 @@
         if (res.ok) {
           const data = await res.json();
           state.profilesStore = data && typeof data === 'object' ? data : {};
+          const restored = mergeLocalProfilesInto(state.profilesStore);
+          if (restored > 0) {
+            await persistProfiles().catch(() => {});
+            toast(`已从浏览器缓存自动恢复 ${restored} 个每日方案`);
+          }
           if (state.currentView === 'task') renderTaskProfileBar(state.currentTask);
           return;
         }
@@ -695,6 +728,9 @@
   }
 
   async function persistProfiles() {
+    try {
+      localStorage.setItem('oas_web_profiles_v2', JSON.stringify(state.profilesStore));
+    } catch (_) {}
     if (state.profilesSupported) {
       const res = await fetch('/__oas_web_profiles', {
         method: 'POST',
@@ -702,9 +738,7 @@
         body: JSON.stringify(state.profilesStore),
       });
       if (!res.ok) throw new Error(`保存方案失败: ${res.status}`);
-      return;
     }
-    localStorage.setItem('oas_web_profiles_v2', JSON.stringify(state.profilesStore));
   }
 
   function extractFieldsFromTaskData(data) {
